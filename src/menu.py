@@ -255,9 +255,19 @@ def show_dynamic_group_menu(group_name):
     while True:
         print_header(subtitle=f"  az {group_name}")
         detail = get_or_discover(group_name)
-        if not detail:
-            console.print(f"[red]Could not discover commands for az {group_name}[/red]")
-            console.print("[yellow]The group may not exist or Azure CLI may have changed.[/yellow]")
+        if not detail or (not detail.get("subgroups") and not detail.get("commands")):
+            from src.executor import execute_az_command
+            from src.utils import check_az_installed
+            if not check_az_installed():
+                console.print("[red]Azure CLI is not installed. Install it first via the main menu.[/red]")
+                Prompt.ask("[dim]Press Enter", default=None)
+                return
+            console.print("[yellow]Could not parse structured help. Showing raw help:[/yellow]\n")
+            result = execute_az_command(f"{group_name} --help", output_format="text")
+            if "error" in result:
+                console.print(f"[red]{result['error']}[/red]")
+            else:
+                console.print(result.get("data", "(no output)"))
             Prompt.ask("[dim]Press Enter", default=None)
             return
 

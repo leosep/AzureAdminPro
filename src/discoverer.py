@@ -1,6 +1,9 @@
 import subprocess
 import re
+import shlex
 from src.utils import check_az_installed
+
+DISCOVERED_CACHE = {}
 
 
 def discover_all_groups():
@@ -47,12 +50,15 @@ def _detect_status(desc):
 def discover_group_detail(group_name):
     if not check_az_installed():
         return None
+    cmd = shlex.split(group_name) if " " in group_name else [group_name]
     try:
         result = subprocess.run(
-            ["az", group_name, "--help"],
+            ["az"] + cmd + ["--help"],
             capture_output=True, text=True, timeout=15
         )
-        text = result.stdout + result.stderr
+        text = result.stdout if result.stdout.strip() else result.stderr
+        if result.returncode != 0:
+            return None
         return _parse_group_detail(text, group_name)
     except Exception:
         return None
@@ -65,24 +71,32 @@ def _parse_group_detail(text, group_name):
 
     for line in text.splitlines():
         s = line.strip()
+        if not s:
+            continue
+        if s.startswith("--") or s.startswith("-"):
+            if section:
+                section = None
+            continue
         if "Subgroups:" in s:
             section = "subgroups"
             continue
         if "Commands:" in s:
             section = "commands"
             continue
-        if section and (s.startswith("--") or "Arguments" in s or "Examples" in s):
+        if "Arguments" in s or "Examples" in s:
             section = None
             continue
         if section and s:
-            m = re.match(r"^(\S+)\s+:\s+(.+)$", s)
+            m = re.match(r"^(\S+)\s{2,}(.+)$", s)
+            if not m:
+                m = re.match(r"^(\S+)\s+:\s+(.+)$", s)
             if m and not m.group(1).startswith("-"):
                 item = {
                     "name": m.group(1),
                     "description": m.group(2).strip(),
                 }
                 if section == "subgroups":
-                    item["full_command"] = f"{group_name} {m.group(1)}"
+                    item["full_command"] = f"{group_name} {m.group(1)}" if " " not in group_name else f"{group_name} {m.group(1)}"
                     subgroups.append(item)
                 elif section == "commands":
                     commands.append(item)
@@ -96,7 +110,7 @@ def discover_parameters(full_command_parts):
     cmd = ["az"] + full_command_parts + ["--help"]
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
-        text = result.stdout + result.stderr
+        text = result.stdout if result.stdout.strip() else result.stderr
         return _parse_parameters(text)
     except Exception:
         return []
@@ -108,6 +122,8 @@ def _parse_parameters(text):
 
     for line in text.splitlines():
         s = line.strip()
+        if not s:
+            continue
         if "Global Arguments" in s:
             in_arguments = False
             continue
@@ -118,7 +134,9 @@ def _parse_parameters(text):
             in_arguments = True
             continue
         if in_arguments and s:
-            m = re.match(r"^(--\S+(?:\s+-\S+)?)\s+:\s+(.+)$", s)
+            m = re.match(r"^(--\S+(?:\s+-\S+)?)\s{2,}(.+)$", s)
+            if not m:
+                m = re.match(r"^(--\S+(?:\s+-\S+)?)\s+:\s+(.+)$", s)
             if m:
                 pname = m.group(1).strip()
                 desc = m.group(2).strip()
@@ -145,17 +163,16 @@ def execute_command(group, command, params=None, output_format="json"):
     return execute_az_command(cmd_str, params, output_format)
 
 
-DISCOVERED_CACHE = {}
-
-
 def get_or_discover(group_name):
     if group_name in DISCOVERED_CACHE:
         return DISCOVERED_CACHE[group_name]
     detail = discover_group_detail(group_name)
-    if detail:
+    if detail and detail.get("commands"):
         for c in detail["commands"]:
             c["group"] = group_name
-            parts = [group_name, c["name"]]
-            c["params"] = discover_parameters(parts)
+            parts = shlex.split(group_name) if " " in group_name else [group_name]
+            c["params"] = discover_parameters(parts + [c["name"]])
         DISCOVERED_CACHE[group_name] = detail
+    elif detail and not detail.get("commands"):
+        pass
     return detail
