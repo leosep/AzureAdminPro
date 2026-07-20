@@ -385,10 +385,15 @@ def _run_dynamic(parts, params_def):
     if not Confirm.ask("[bold yellow]Execute?"):
         return
 
-    r = execute_az_command(parts, vals)
-    _show_raw(r)
-    if "error" not in r:
-        save_history(f"az {' '.join(parts)}")
+    try:
+        console.print()
+        r = execute_az_command(parts, vals, capture=False)
+        if "error" in r:
+            console.print(f"[red]Error: {r['error']}[/red]")
+        else:
+            save_history(f"az {' '.join(parts)}")
+    except KeyboardInterrupt:
+        console.print("\n[yellow]Command cancelled by user.[/yellow]")
 
 
 def browse_all_services():
