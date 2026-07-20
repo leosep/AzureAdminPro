@@ -23,7 +23,8 @@ def execute_az_command(cmd_str, params=None, output_format="json", capture=True)
     if params:
         for k, v in params.items():
             if v is not None and v != "":
-                parts.extend([k, v])
+                arg = k.split()[0]
+                parts.extend([arg, v])
 
     if "--output" not in parts and "-o" not in parts:
         parts.extend(["--output", output_format])
