@@ -33,17 +33,22 @@ def get_distro():
 
 
 def check_az_installed():
-    try:
-        result = subprocess.run(
-            ["az", "version", "--output", "json"],
-            capture_output=True, text=True, timeout=10
-        )
-        if result.returncode == 0:
-            data = __import__("json").loads(result.stdout)
-            return data.get("azure-cli", "unknown")
-        return None
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        return None
+    candidates = ["az", "az.cmd"] if detect_os() == "windows" else ["az"]
+    for cmd in candidates:
+        try:
+            result = subprocess.run(
+                [cmd, "version", "--output", "json"],
+                capture_output=True, text=True, timeout=10
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                import json as _json
+                data = _json.loads(result.stdout)
+                ver = data.get("azure-cli")
+                if ver:
+                    return ver
+        except Exception:
+            continue
+    return None
 
 
 def clear_screen():
