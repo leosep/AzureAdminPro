@@ -421,7 +421,8 @@ with patch("src.executor.subprocess.run") as mock_run:
         stderr="",
         returncode=0,
     )
-    with patch("src.executor.check_az_installed", return_value="2.50.0"):
+    with patch("src.executor.check_az_installed", return_value="2.50.0"), \
+         patch("src.executor.get_az_cmd", return_value="az"):
         result = execute_az_command("vm list")
         test("executor prepends 'az' to string cmd",
              mock_run.call_args[0][0][0] == "az",
@@ -437,7 +438,8 @@ with patch("src.executor.subprocess.run") as mock_run:
         stderr="",
         returncode=0,
     )
-    with patch("src.executor.check_az_installed", return_value="2.50.0"):
+    with patch("src.executor.check_az_installed", return_value="2.50.0"), \
+         patch("src.executor.get_az_cmd", return_value="az"):
         result = execute_az_command(["vm", "list"])
         test("executor handles list input",
              mock_run.call_args[0][0] == ["az", "vm", "list", "--output", "json"],
@@ -450,7 +452,8 @@ with patch("src.executor.subprocess.run") as mock_run:
         stderr="",
         returncode=0,
     )
-    with patch("src.executor.check_az_installed", return_value="2.50.0"):
+    with patch("src.executor.check_az_installed", return_value="2.50.0"), \
+         patch("src.executor.get_az_cmd", return_value="az"):
         result = execute_az_command(["az", "vm", "list"])
         test("executor does not double-prepend 'az'",
              mock_run.call_args[0][0] == ["az", "vm", "list", "--output", "json"],

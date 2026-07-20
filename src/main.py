@@ -32,7 +32,7 @@ def check_prerequisites():
         console.print("  1. [bold green]Install Azure CLI now[/bold green] (recommended)")
         console.print("  2. Continue anyway (some features will be limited)")
         console.print("  Q. Quit")
-        choice = Prompt.ask("[bold cyan]Option", default=None).strip().upper()
+        choice = (Prompt.ask("[bold cyan]Option", default=None) or "").strip().upper()
 
         if choice == "1":
             success = install_az()

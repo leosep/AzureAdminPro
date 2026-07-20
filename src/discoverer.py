@@ -1,7 +1,7 @@
 import subprocess
 import re
 import shlex
-from src.utils import check_az_installed
+from src.utils import check_az_installed, get_az_cmd
 
 DISCOVERED_CACHE = {}
 
@@ -10,7 +10,7 @@ def discover_all_groups():
     if not check_az_installed():
         return None
     try:
-        result = subprocess.run(["az"], capture_output=True, text=True, timeout=15)
+        result = subprocess.run([get_az_cmd()], capture_output=True, text=True, timeout=15)
         text = result.stdout + result.stderr
         return _parse_group_list(text)
     except Exception:
@@ -53,7 +53,7 @@ def discover_group_detail(group_name):
     cmd = shlex.split(group_name) if " " in group_name else [group_name]
     try:
         result = subprocess.run(
-            ["az"] + cmd + ["--help"],
+            [get_az_cmd()] + cmd + ["--help"],
             capture_output=True, text=True, timeout=15
         )
         text = result.stdout if result.stdout.strip() else result.stderr
@@ -107,7 +107,7 @@ def _parse_group_detail(text, group_name):
 def discover_parameters(full_command_parts):
     if not check_az_installed():
         return []
-    cmd = ["az"] + full_command_parts + ["--help"]
+    cmd = [get_az_cmd()] + full_command_parts + ["--help"]
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
         text = result.stdout if result.stdout.strip() else result.stderr

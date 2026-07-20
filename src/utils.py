@@ -32,8 +32,10 @@ def get_distro():
     return "linux"
 
 
+_AZ_EXE = None
+
 def check_az_installed():
-    candidates = ["az", "az.cmd"] if detect_os() == "windows" else ["az"]
+    candidates = ["az.cmd", "az"] if detect_os() == "windows" else ["az"]
     for cmd in candidates:
         try:
             result = subprocess.run(
@@ -49,6 +51,21 @@ def check_az_installed():
         except Exception:
             continue
     return None
+
+def get_az_cmd():
+    global _AZ_EXE
+    if _AZ_EXE:
+        return _AZ_EXE
+    candidates = ["az.cmd", "az"] if detect_os() == "windows" else ["az"]
+    for cmd in candidates:
+        try:
+            subprocess.run([cmd, "--version"], capture_output=True, text=True, timeout=5)
+            _AZ_EXE = cmd
+            return cmd
+        except Exception:
+            continue
+    _AZ_EXE = "az"
+    return "az"
 
 
 def clear_screen():

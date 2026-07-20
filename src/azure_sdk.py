@@ -26,9 +26,10 @@ def _get_subscription():
     if SUBSCRIPTION_ID:
         return SUBSCRIPTION_ID
     import subprocess, json
+    from src.utils import get_az_cmd
     try:
         result = subprocess.run(
-            ["az", "account", "show", "--query", "id", "--output", "tsv"],
+            [get_az_cmd(), "account", "show", "--query", "id", "--output", "tsv"],
             capture_output=True, text=True, timeout=10
         )
         if result.returncode == 0:

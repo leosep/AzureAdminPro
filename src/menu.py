@@ -10,7 +10,7 @@ from src.commands import CATEGORY_DEFINITIONS, CATEGORY_ORDER, GROUP_FRIENDLY_NA
 from src.discoverer import get_or_discover, discover_parameters, discover_all_groups
 from src.executor import execute_az_command
 from src.config import load_config, load_history, save_history, load_favorites, toggle_favorite
-from src.utils import check_az_installed, clear_screen
+from src.utils import check_az_installed, get_az_cmd, clear_screen
 
 console = Console()
 
@@ -45,7 +45,7 @@ def show_main_menu():
         t.add_row("Q", "Quit", "Exit")
         console.print(t)
         console.print()
-        ch = Prompt.ask("[bold cyan]Option", default=None).strip().upper()
+        ch = (Prompt.ask("[bold cyan]Option", default=None) or "").strip().upper()
         if ch == "Q":
             console.print("[yellow]Goodbye![/yellow]")
             sys.exit(0)
@@ -100,7 +100,7 @@ def show_category_menu(cat_name):
         if has_specials > 0:
             console.print("[dim]> Items are quick actions. 'az' items are service groups you can explore.[/dim]\n")
 
-        ch = Prompt.ask("[bold yellow]Option", default=None).strip().upper()
+        ch = (Prompt.ask("[bold yellow]Option", default=None) or "").strip().upper()
 
         if ch == "B":
             return
@@ -223,7 +223,7 @@ def handle_special_action(action):
         console.print("[yellow]Launching Azure CLI interactive mode...[/yellow]")
         console.print("[yellow]Type 'exit' to return.[/yellow]\n")
         import subprocess
-        subprocess.run(["az", "interactive"])
+        subprocess.run([get_az_cmd(), "interactive"])
         Prompt.ask("[dim]Press Enter", default=None)
         return
 
@@ -243,7 +243,7 @@ def handle_special_action(action):
 
     if aid == "az_feedback":
         import subprocess
-        subprocess.run(["az", "feedback"])
+        subprocess.run([get_az_cmd(), "feedback"])
         Prompt.ask("[dim]Press Enter", default=None)
         return
 
@@ -293,7 +293,7 @@ def show_dynamic_group_menu(group_name):
         console.print()
         console.print("[dim]Select a subgroup to explore further, or a command to execute.[/dim]\n")
 
-        ch = Prompt.ask("[bold yellow]Option", default=None).strip().upper()
+        ch = (Prompt.ask("[bold yellow]Option", default=None) or "").strip().upper()
         if ch == "B":
             return
         if ch.isdigit():
@@ -347,7 +347,7 @@ def show_dynamic_command(group, cmd):
         console.print("  B. Back")
         console.print()
 
-        ch = Prompt.ask("[bold cyan]Option", default=None).strip().upper()
+        ch = (Prompt.ask("[bold cyan]Option", default=None) or "").strip().upper()
         if ch == "B":
             return
         if ch == "1":
@@ -421,7 +421,7 @@ def browse_all_services():
     console.print(t)
     console.print()
 
-    ch = Prompt.ask("[bold cyan]Option", default=None).strip().upper()
+    ch = (Prompt.ask("[bold cyan]Option", default=None) or "").strip().upper()
     if ch.isdigit():
         i = int(ch) - 1
         if 0 <= i < len(uncat):
@@ -446,7 +446,7 @@ def show_history_menu():
                 console.print(f"  {i}. {f}")
 
         console.print("\n[dim]B. Back to Main Menu[/dim]")
-        ch = Prompt.ask("[bold cyan]Option", default=None).strip().upper()
+        ch = (Prompt.ask("[bold cyan]Option", default=None) or "").strip().upper()
         if ch == "B":
             return
         console.print("[red]Invalid option[/red]")
