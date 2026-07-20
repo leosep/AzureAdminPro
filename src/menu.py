@@ -1,4 +1,5 @@
 import sys
+import shlex
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
@@ -312,7 +313,7 @@ def show_dynamic_group_menu(group_name):
 
 def show_dynamic_command(group, cmd):
     cmd_name = cmd["name"]
-    parts = [group, cmd_name]
+    parts = shlex.split(group) + [cmd_name]
     params = cmd.get("params", [])
     if not params:
         params = discover_parameters(parts) or []
