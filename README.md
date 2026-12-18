@@ -26,12 +26,13 @@ azureadmin
 - **Cross-platform Azure CLI installer** — Windows (winget/MSI), Linux (apt/dnf/zypper/tdnf), macOS (brew)
 - **Authentication flows** — interactive browser, device code, service principal, managed identity
 - **Python Azure SDK integration** for optimized operations
-- **Command history and favorites**
+- **Command history and favorites** (secrets are never stored; press F on a command to favorite it)
 
 ## Tested
 
 ```bash
-python test_qa.py    # 451 tests, 0 failures
+python test_qa.py                      # 451 tests, 0 failures
+python -m unittest test_robustness -v  # regression tests
 ```
 
 ## Project Structure
@@ -50,7 +51,8 @@ azureadmin/
 │   ├── azure_sdk.py        # Python Azure SDK integration
 │   ├── config.py           # Configuration, history, favorites
 │   └── utils.py            # OS detection, helpers
-└── test_qa.py              # QA test suite (451 tests)
+├── test_qa.py              # QA test suite (451 tests)
+└── test_robustness.py      # Regression tests
 ```
 
 ## Requirements

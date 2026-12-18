@@ -1,4 +1,6 @@
-from azure.identity import DefaultAzureCredential, AzureCliCredential
+import subprocess
+
+from azure.identity import DefaultAzureCredential
 from azure.mgmt.resource.resources import ResourceManagementClient
 from azure.mgmt.compute import ComputeManagementClient
 from azure.mgmt.network import NetworkManagementClient
@@ -11,33 +13,26 @@ from azure.mgmt.keyvault import KeyVaultManagementClient
 from azure.mgmt.monitor import MonitorManagementClient
 from azure.mgmt.redis import RedisManagementClient
 
-SUBSCRIPTION_ID = None
+from src.utils import run_az
+
+SUBSCRIPTION_ID = None  # set it to override the subscription selected in az
 
 
 def _get_credential():
-    try:
-        return DefaultAzureCredential()
-    except Exception:
-        return AzureCliCredential()
+    return DefaultAzureCredential()
 
 
 def _get_subscription():
-    global SUBSCRIPTION_ID
+    # Not cached: the user can switch account or subscription at any moment.
     if SUBSCRIPTION_ID:
         return SUBSCRIPTION_ID
-    import subprocess, json
-    from src.utils import get_az_cmd
     try:
-        result = subprocess.run(
-            [get_az_cmd(), "account", "show", "--query", "id", "--output", "tsv"],
-            capture_output=True, text=True, timeout=10
-        )
-        if result.returncode == 0:
-            SUBSCRIPTION_ID = result.stdout.strip()
-            return SUBSCRIPTION_ID
-    except Exception:
-        pass
-    return None
+        result = run_az(["account", "show", "--query", "id", "--output", "tsv"], timeout=60)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip() or None
 
 
 def get_client(client_class):
@@ -61,13 +56,7 @@ def list_vms(resource_group=None):
         return []
     if resource_group:
         return list(client.virtual_machines.list(resource_group))
-    result = []
-    for rg in list_resource_groups():
-        try:
-            result.extend(client.virtual_machines.list(rg.name))
-        except Exception:
-            continue
-    return result
+    return list(client.virtual_machines.list_all())
 
 
 def list_storage_accounts(resource_group=None):
@@ -85,13 +74,7 @@ def list_aks_clusters(resource_group=None):
         return []
     if resource_group:
         return list(client.managed_clusters.list_by_resource_group(resource_group))
-    result = []
-    for rg in list_resource_groups():
-        try:
-            result.extend(client.managed_clusters.list_by_resource_group(rg.name))
-        except Exception:
-            continue
-    return result
+    return list(client.managed_clusters.list())
 
 
 def list_web_apps(resource_group=None):
@@ -109,10 +92,4 @@ def list_sql_servers(resource_group=None):
         return []
     if resource_group:
         return list(client.servers.list_by_resource_group(resource_group))
-    result = []
-    for rg in list_resource_groups():
-        try:
-            result.extend(client.servers.list_by_resource_group(rg.name))
-        except Exception:
-            continue
-    return result
+    return list(client.servers.list())

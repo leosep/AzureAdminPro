@@ -6,13 +6,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from rich.console import Console
 from rich.panel import Panel
-from rich.prompt import Confirm, Prompt
+from rich.markup import escape
+from rich.prompt import Prompt
 from rich.box import DOUBLE_EDGE
 
-from src.menu import show_main_menu, print_header
-from src.utils import check_az_installed, detect_os
+from src.menu import show_main_menu
+from src.utils import check_az_installed
 from src.installer import install_az
-from src.config import load_config, save_config
 from src.executor import refresh_subscription
 
 console = Console()
@@ -37,9 +37,9 @@ def check_prerequisites():
         if choice == "1":
             success = install_az()
             if success:
-                ver = check_az_installed()
+                ver = check_az_installed(refresh=True)
                 if ver:
-                    console.print(f"[green]Azure CLI v{ver} installed successfully![/green]")
+                    console.print(f"[green]Azure CLI v{escape(ver)} installed successfully![/green]")
                 else:
                     console.print("[yellow]Installation completed but verification failed. Please check PATH.[/yellow]")
             else:
@@ -49,13 +49,15 @@ def check_prerequisites():
             sys.exit(0)
         else:
             console.print("[dim]Continuing without Azure CLI...[/dim]")
+
+        if not check_az_installed():
             return False
     else:
-        console.print(f"[dim]Azure CLI v{az_ver} detected[/dim]")
+        console.print(f"[dim]Azure CLI v{escape(az_ver)} detected[/dim]")
 
     sub = refresh_subscription()
     if sub:
-        console.print(f"[green]Active subscription: {sub}[/green]")
+        console.print(f"[green]Active subscription: {escape(sub)}[/green]")
     else:
         console.print("[yellow]Not logged in. Select 'Authentication & Account' > 'Login to Azure' from the menu.[/yellow]")
 
@@ -72,15 +74,14 @@ def main():
     ))
     console.print()
 
-    check_prerequisites()
-
     try:
+        check_prerequisites()
         show_main_menu()
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, EOFError):  # Ctrl+C, or Ctrl+Z / closed input
         console.print("\n[yellow]Interrupted. Goodbye![/yellow]")
         sys.exit(0)
     except Exception as e:
-        console.print(f"\n[red]Unexpected error: {e}[/red]")
+        console.print(f"\n[red]Unexpected error: {escape(str(e))}[/red]")
         import traceback
         traceback.print_exc()
         sys.exit(1)

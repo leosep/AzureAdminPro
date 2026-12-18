@@ -654,17 +654,17 @@ with patch("src.utils.subprocess.run") as mock_run:
         stdout=json.dumps({"azure-cli": "2.50.0"}),
         returncode=0,
     )
-    ver = check_az_installed()
+    ver = check_az_installed(refresh=True)
     test("check_az_installed returns version when available", ver == "2.50.0", f"Got {ver}")
 
 with patch("src.utils.subprocess.run") as mock_run:
     mock_run.side_effect = FileNotFoundError()
-    ver = check_az_installed()
+    ver = check_az_installed(refresh=True)
     test("check_az_installed returns None on FileNotFound", ver is None, f"Got {ver}")
 
 with patch("src.utils.subprocess.run") as mock_run:
     mock_run.side_effect = __import__("subprocess").TimeoutExpired("cmd", 10)
-    ver = check_az_installed()
+    ver = check_az_installed(refresh=True)
     test("check_az_installed returns None on TimeoutExpired", ver is None, f"Got {ver}")
 
 # format_timestamp
@@ -790,13 +790,11 @@ cfg_mod.CONFIG_FILE = orig_config_file
 cfg_mod.HISTORY_FILE = orig_history_file
 cfg_mod.FAVORITES_FILE = orig_favorites_file
 
-# Bug 2: _install_msi uses %USERNAME% without expandvars
+# Bug 2: _install_msi must not assume C:\Users\<name>\Downloads exists
 msi_code = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "src/installer.py")).read()
-has_expandvars = "os.path.expandvars" in msi_code or "expandvars" in msi_code
-test("BUG CHECK: _install_msi expands %USERNAME%",
-     has_expandvars,
-     "BUG: _install_msi uses literal '%USERNAME%' in path without os.path.expandvars. "
-     "The string 'C:\\Users\\%USERNAME%\\Downloads\\AzureCLI.msi' will NOT expand the env var.")
+test("BUG CHECK: _install_msi uses no hardcoded user folder",
+     "%USERNAME%" not in msi_code and "GetTempPath" in msi_code,
+     "BUG: _install_msi writes to a hardcoded user folder")
 
 # Bug 3: History file may contain dirty data from prior runs (not a code bug, but verify format)
 with patch("src.config.open") as mock_open_file:
@@ -824,3 +822,4 @@ if FAIL > 0:
             print(f"    - {name}: {detail}")
 
 print()
+sys.exit(1 if FAIL else 0)

@@ -1,7 +1,12 @@
+from pathlib import Path
+
 from setuptools import setup, find_packages
 
-with open("requirements.txt") as f:
-    requirements = f.read().splitlines()
+requirements = [
+    line.strip()
+    for line in (Path(__file__).parent / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    if line.strip() and not line.startswith("#")
+]
 
 setup(
     name="azureadmin",
